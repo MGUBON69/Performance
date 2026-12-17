@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customer Satisfaction Survey Dashboard</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            950: '#081a36',
+                            900: '#0f2c59',
+                            800: '#163d78',
+                            700: '#1f509a',
+                            100: '#e6eef8',
+                            50: '#f3f7fc'
+                        },
+                        gold: {
+                            500: '#d4af37',
+                            600: '#b89425',
+                            100: '#fbf5e1'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Prompt', sans-serif;
+            background-color: #f4f6f9;
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .card-hover {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(15, 44, 89, 0.1), 0 8px 10px -6px rgba(15, 44, 89, 0.05);
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Toast Notification Container (No alert() used) -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Top Navigation / Header -->
+    <header class="bg-navy-900 text-white shadow-lg sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-gold-500 to-gold-600 flex items-center justify-center shadow-md shrink-0">
+                        <i class="fa-solid fa-chart-line text-navy-950 text-xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-bold tracking-tight">Customer Satisfaction Dashboard</h1>
+                        <p class="text-xs sm:text-sm text-sky-200 flex items-center gap-2">
+                            <span id="data-source-badge" class="inline-flex items-center gap-1.5 bg-navy-800 px-2.5 py-0.5 rounded-full text-xs text-sky-100 border border-navy-700">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                                ข้อมูลตัวอย่าง (12 รายการ)
+                            </span>
+                            <span class="hidden sm:inline text-navy-100/60">•</span>
+                            <span class="hidden sm:inline">อัปเดตล่าสุด: <span id="last-updated-text">-</span></span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Right Header Actions -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <!-- Refresh Data Button -->
+                    <button id="refresh-btn" onclick="loadDashboardData()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-navy-800 hover:bg-navy-700 border border-navy-700 text-sm font-medium text-sky-100 transition cursor-pointer" title="รีเฟรชข้อมูล">
+                        <i id="refresh-icon" class="fa-solid fa-rotate text-gold-500"></i>
+                        <span class="hidden sm:inline">รีเฟรชข้อมูล</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full flex-grow space-y-6">
+
+        <!-- Control Bar: Sales Filter -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-4 sm:p-5">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                    <h2 class="text-sm font-bold text-navy-900">ตัวกรองข้อมูลภาพรวม</h2>
+                    <p class="text-xs text-slate-500">เลือกชื่อที่ปรึกษาการขายเพื่อดูคะแนนและสถิติเฉพาะบุคคล</p>
+                </div>
+                <!-- Sales Filter Dropdown -->
+                <div class="w-full sm:w-80">
+                    <div class="relative">
+                        <select
+                            id="sales-filter"
+                            onchange="applyFilters()"
+                            class="w-full appearance-none px-4 py-2.5 pr-10 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy-700 focus:border-navy-700 text-sm font-medium text-slate-700 transition cursor-pointer"
+                        >
+                            <option value="ALL">เซลล์ทั้งหมด</option>
+                        </select>
+                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-500">
+                            <i class="fa-solid fa-chevron-down text-xs"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- KPI Summary Cards -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+            <!-- Card 1: Total Surveys -->
+            <div class="bg-navy-900 text-white rounded-2xl p-5 shadow-md card-hover relative overflow-hidden">
+                <div class="absolute -right-4 -bottom-4 w-24 h-24 rounded-full bg-white/5"></div>
+                <div class="flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-medium text-sky-200 uppercase tracking-wider">จำนวนแบบประเมิน</p>
+                        <div class="mt-2 flex items-baseline gap-1.5">
+                            <span id="kpi-total" class="text-3xl font-bold">12</span>
+                            <span class="text-sm text-sky-200">รายการ</span>
+                        </div>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-gold-500">
+                        <i class="fa-solid fa-clipboard-check text-lg"></i>
+                    </div>
+                </div>
+                <div class="mt-3 pt-3 border-t border-white/10 flex items-center text-xs text-sky-200">
+                    <i class="fa-solid fa-comment-dots mr-1.5 text-gold-500"></i>
+                    ข้อเสนอแนะ: <span id="kpi-feedback-count" class="font-semibold text-white ml-1">1</span> รายการ
+                </div>
+            </div>
+
+            <!-- Card 2: Overall Average -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-gold-500/40 card-hover relative overflow-hidden">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-semibold text-gold-600 uppercase tracking-wider">คะแนนเฉลี่ยรวม</p>
+                        <div class="mt-2 flex items-baseline gap-1.5">
+                            <span id="kpi-overall" class="text-3xl font-bold text-navy-900">4.97</span>
+                            <span class="text-sm text-slate-400">/ 5.00</span>
+                        </div>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-gold-100 flex items-center justify-center text-gold-600">
+                        <i class="fa-solid fa-star text-lg"></i>
+                    </div>
+                </div>
+                <div class="mt-3 pt-3 border-t border-slate-100">
+                    <div id="kpi-overall-stars" class="flex items-center gap-0.5 text-gold-500 text-xs">
+                        <!-- Stars rendered via JS -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card 3: Q1 Average -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 card-hover">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500">Q1: บริการเซลล์</p>
+                        <div class="mt-2 flex items-baseline gap-1.5">
+                            <span id="kpi-q1" class="text-3xl font-bold text-navy-900">5.00</span>
+                            <span class="text-sm text-slate-400">/ 5</span>
+                        </div>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-sky-50 flex items-center justify-center text-sky-600">
+                        <i class="fa-solid fa-user-tie text-lg"></i>
+                    </div>
+                </div>
+                <div class="mt-3 w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                    <div id="bar-q1" class="bg-navy-900 h-1.5 rounded-full transition-all duration-500" style="width: 100%"></div>
+                </div>
+            </div>
+
+            <!-- Card 4: Q2 Average -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 card-hover">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500">Q2: ความพร้อมรถ</p>
+                        <div class="mt-2 flex items-baseline gap-1.5">
+                            <span id="kpi-q2" class="text-3xl font-bold text-navy-900">4.92</span>
+                            <span class="text-sm text-slate-400">/ 5</span>
+                        </div>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-sky-50 flex items-center justify-center text-sky-600">
+                        <i class="fa-solid fa-car-side text-lg"></i>
+                    </div>
+                </div>
+                <div class="mt-3 w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                    <div id="bar-q2" class="bg-sky-500 h-1.5 rounded-full transition-all duration-500" style="width: 98.4%"></div>
+                </div>
+            </div>
+
+            <!-- Card 5: Q3 Average -->
+            <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 card-hover">
+                <div class="flex items-start justify-between">
+                    <div>
+                        <p class="text-xs font-semibold text-slate-500">Q3: ภาพรวมศูนย์บริการ</p>
+                        <div class="mt-2 flex items-baseline gap-1.5">
+                            <span id="kpi-q3" class="text-3xl font-bold text-navy-900">5.00</span>
+                            <span class="text-sm text-slate-400">/ 5</span>
+                        </div>
+                    </div>
+                    <div class="w-10 h-10 rounded-xl bg-sky-50 flex items-center justify-center text-sky-600">
+                        <i class="fa-solid fa-building-shield text-lg"></i>
+                    </div>
+                </div>
+                <div class="mt-3 w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+                    <div id="bar-q3" class="bg-gold-500 h-1.5 rounded-full transition-all duration-500" style="width: 100%"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Charts Section -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <!-- Bar Chart: Comparison by Sales -->
+            <div class="lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 flex flex-col">
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+                    <div>
+                        <h2 class="text-base sm:text-lg font-bold text-navy-900">คะแนนเฉลี่ย Q1, Q2, Q3 แยกตามที่ปรึกษาการขาย</h2>
+                        <p class="text-xs text-slate-500">เปรียบเทียบประสิทธิภาพการให้บริการในแต่ละหัวข้อ (เต็ม 5.00 คะแนน)</p>
+                    </div>
+                </div>
+                <div class="relative flex-grow w-full min-h-[300px]">
+                    <canvas id="barChart"></canvas>
+                </div>
+            </div>
+
+            <!-- Doughnut Chart: Proportion of Evaluations -->
+            <div class="lg:col-span-4 bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 flex flex-col">
+                <div class="mb-4">
+                    <h2 class="text-base sm:text-lg font-bold text-navy-900">สัดส่วนแบบประเมินแยกตามเซลล์</h2>
+                    <p class="text-xs text-slate-500">จำนวนครั้งที่ลูกค้าส่งแบบประเมินทั้งหมด</p>
+                </div>
+                <div class="relative flex-grow flex items-center justify-center min-h-[260px]">
+                    <canvas id="doughnutChart"></canvas>
+                </div>
+                <div id="doughnut-legend" class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap justify-center gap-3 text-xs">
+                    <!-- Custom Legend -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Data Table Section -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+            <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                    <h2 class="text-base sm:text-lg font-bold text-navy-900">รายการข้อมูลความพึงพอใจทั้งหมด</h2>
+                    <p class="text-xs text-slate-500">แสดงผล <span id="table-count" class="font-semibold text-navy-900">12</span> รายการ (ไฮไลท์สีทองสำหรับรายการที่มีข้อเสนอแนะเพิ่มเติม)</p>
+                </div>
+                <!-- Search Box -->
+                <div class="relative w-full sm:w-72">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+                    <input
+                        type="text"
+                        id="search-input"
+                        oninput="applyFilters()"
+                        placeholder="ค้นหาชื่อเซลล์, วันที่, หรือข้อเสนอแนะ..."
+                        class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-navy-700 text-sm transition"
+                    >
+                </div>
+            </div>
+
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-navy-900 text-white text-xs sm:text-sm font-semibold">
+                            <th class="py-3.5 px-4 whitespace-nowrap">#</th>
+                            <th class="py-3.5 px-4 whitespace-nowrap">วัน-เวลา</th>
+                            <th class="py-3.5 px-4 whitespace-nowrap">ชื่อที่ปรึกษาการขาย (เซลล์)</th>
+                            <th class="py-3.5 px-4 text-center whitespace-nowrap">Q1: บริการเซลล์</th>
+                            <th class="py-3.5 px-4 text-center whitespace-nowrap">Q2: ความพร้อมรถ</th>
+                            <th class="py-3.5 px-4 text-center whitespace-nowrap">Q3: ภาพรวมศูนย์บริการ</th>
+                            <th class="py-3.5 px-4 min-w-[200px]">ข้อเสนอแนะเพิ่มเติม</th>
+                        </tr>
+                    </thead>
+                    <tbody id="data-table-body" class="divide-y divide-slate-100 text-sm">
+                        <!-- Rows rendered dynamically -->
+                    </tbody>
+                </table>
+            </div>
+            <div id="empty-state" class="hidden py-12 text-center text-slate-500">
+                <i class="fa-solid fa-folder-open text-4xl text-slate-300 mb-3"></i>
+                <p class="text-sm font-medium">ไม่พบข้อมูลที่ตรงกับเงื่อนไขการค้นหา</p>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-slate-200 py-4 mt-6">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+            <p>© 2026 Customer Satisfaction Survey Dashboard • Modern Executive Analytics</p>
+            <p>รองรับการเชื่อมต่อข้อมูลแบบเรียลไทม์ผ่าน Google Apps Script Web App</p>
+        </div>
+    </footer>
+
+    <script>
+        // =========================================================================
+        // ตั้งค่า URL ของ Google Apps Script Web App (doGet JSON)
+        // นำ URL ที่ Deploy แล้วมาวางในเครื่องหมายคำพูดด้านล่างนี้
+        // หากเว้นว่างไว้ ระบบจะแสดงผลด้วยข้อมูลตัวอย่าง (Sample Data) อัตโนมัติ
+        // =========================================================================
+        const APPS_SCRIPT_URL = ""; // นำ URL ของ Google Apps Script Web App มาวางตรงนี้
+
+        // --- 1. Sample Data (From Attached Image) ---
+        const SAMPLE_DATA = [
+            { timestamp: "06/11/2026 12:02:55", salesName: "เซลล์ ปูนิ่ม", q1: 5, q2: 4, q3: 5, feedback: "-" },
+            { timestamp: "07/11/2026 11:04:42", salesName: "เซลล์ ดรีม", q1: 5, q2: 5, q3: 5, feedback: "-" },
+            { timestamp: "12/11/2026 9:46:52", salesName: "เซลล์ ดรีม", q1: 5, q2: 5, q3: 5, feedback: "-" },
+            { timestamp: "17/11/2026 13:13:40", salesName: "เซลล์ ดรีม", q1: 5, q2: 5, q3: 5, feedback: "-" },
+            { timestamp: "20/11/2026 13:03:33", salesName: "เซลล์ เอิร์ท", q1: 5, q2: 5, q3: 5, feedback: "-" },
+            { timestamp: "21/11/2026 13:45:44", salesName: "เซลล์ เอิร์ท", q1: 5, q2: 5, q3: 5, feedback: "-" },
+            { timestamp: "21/11/2026 14:11:08", salesName: "เซลล์ ดรีม", q1: 5, q2: 5, q3: 5, feedback: "-" },
+            { timestamp: "23/11/2026 15:48:47", salesName: "เซลล์ เอิร์ท", q1: 5, q2: 5, q3: 5, feedback: "-" },
+            { timestamp: "28/11/2026 14:06:01", salesName: "เซลล์ ดรีม", q1: 5, q2: 5, q3: 5, feedback: "-" },
+            { timestamp: "03/12/2026 9:34:22", salesName: "เซลล์ ดรีม", q1: 5, q2: 5, q3: 5, feedback: "-" },
+            { timestamp: "12/12/2026 8:50:29", salesName: "เซลล์ ดรีม", q1: 5, q2: 5, q3: 5, feedback: "-" },
+            { timestamp: "14/12/2026 8:44:12", salesName: "เซลล์ ดรีม", q1: 5, q2: 5, q3: 5, feedback: "ดูแลดีมากค่ะ" }
+        ];
+
+        let rawData = [...SAMPLE_DATA];
+        let barChartInstance = null;
+        let doughnutChartInstance = null;
+
+        // Color Palette matching Navy, Gold, Sky
+        const DOUGHNUT_COLORS = [
+            '#0f2c59', // Navy 900
+            '#d4af37', // Gold 500
+            '#38bdf8', // Sky 400
+            '#1f509a', // Navy 700
+            '#94a3b8', // Slate 400
+            '#0ea5e9', // Sky 500
+            '#b89425'  // Gold 600
+        ];
+
+        // --- 2. Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            loadDashboardData();
+        });
+
+        async function loadDashboardData() {
+            const refreshIcon = document.getElementById('refresh-icon');
+            const refreshBtn = document.getElementById('refresh-btn');
+            if (refreshIcon) refreshIcon.classList.add('fa-spin');
+            if (refreshBtn) refreshBtn.disabled = true;
+
+            const url = APPS_SCRIPT_URL.trim();
+
+            if (!url) {
+                rawData = [...SAMPLE_DATA];
+                document.getElementById('data-source-badge').innerHTML = `
+                    <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                    ข้อมูลตัวอย่าง (${rawData.length} รายการ)
+                `;
+                updateTimestamp();
+                populateSalesFilter(rawData);
+                applyFilters();
+                if (refreshIcon) refreshIcon.classList.remove('fa-spin');
+                if (refreshBtn) refreshBtn.disabled = false;
+                return;
+            }
+
+            try {
+                const response = await fetch(url);
+                if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
+                const jsonData = await response.json();
+
+                if (!Array.isArray(jsonData) || jsonData.length === 0) {
+                    throw new Error('ไม่พบข้อมูลในรูปแบบ Array จาก Google Sheets');
+                }
+
+                rawData = jsonData.map(item => ({
+                    timestamp: item.timestamp || '-',
+                    salesName: item.salesName || 'ไม่ระบุ',
+                    q1: Number(item.q1) || 0,
+                    q2: Number(item.q2) || 0,
+                    q3: Number(item.q3) || 0,
+                    feedback: item.feedback ? String(item.feedback).trim() : '-'
+                }));
+
+                document.getElementById('data-source-badge').innerHTML = `
+                    <span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span>
+                    เชื่อมต่อ Google Sheets (${rawData.length} รายการ)
+                `;
+                updateTimestamp();
+                populateSalesFilter(rawData);
+                applyFilters();
+                showToast(`อัปเดตข้อมูลล่าสุดจาก Google Sheets เรียบร้อย (${rawData.length} รายการ)`, 'success');
+            } catch (error) {
+                console.error('Fetch Error:', error);
+                rawData = [...SAMPLE_DATA];
+                document.getElementById('data-source-badge').innerHTML = `
+                    <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                    ข้อมูลตัวอย่าง (${rawData.length} รายการ)
+                `;
+                updateTimestamp();
+                populateSalesFilter(rawData);
+                applyFilters();
+                showToast('เชื่อมต่อ URL ไม่สำเร็จ ระบบแสดงข้อมูลตัวอย่างแทน', 'error');
+            } finally {
+                if (refreshIcon) refreshIcon.classList.remove('fa-spin');
+                if (refreshBtn) refreshBtn.disabled = false;
+            }
+        }
+
+        function updateTimestamp() {
+            const now = new Date();
+            const text = now.toLocaleString('th-TH', {
+                dateStyle: 'short',
+                timeStyle: 'medium'
+            });
+            document.getElementById('last-updated-text').textContent = text;
+        }
+
+        // --- 3. Toast Notifications (Safe alternative to alert) ---
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const bgClass = type === 'success' ? 'bg-navy-900 border-gold-500 text-white' :
+                            type === 'error' ? 'bg-red-600 border-red-400 text-white' :
+                            'bg-sky-700 border-sky-400 text-white';
+            const icon = type === 'success' ? 'fa-circle-check text-gold-500' :
+                         type === 'error' ? 'fa-circle-exclamation text-white' :
+                         'fa-circle-info text-white';
+
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl border-l-4 shadow-lg text-sm font-medium transform transition-all duration-300 translate-y-2 opacity-0 ${bgClass}`;
+            toast.innerHTML = `<i class="fa-solid ${icon} text-base"></i><span>${message}</span>`;
+
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        // --- 4. Populate Sales Filter Dropdown ---
+        function populateSalesFilter(data) {
+            const select = document.getElementById('sales-filter');
+            const currentValue = select.value;
+            const uniqueSales = [...new Set(data.map(item => item.salesName))].filter(Boolean);
+
+            select.innerHTML = `<option value="ALL">เซลล์ทั้งหมด (${data.length} รายการ)</option>`;
+            uniqueSales.forEach(name => {
+                const count = data.filter(item => item.salesName === name).length;
+                const option = document.createElement('option');
+                option.value = name;
+                option.textContent = `${name} (${count} รายการ)`;
+                select.appendChild(option);
+            });
+
+            if (uniqueSales.includes(currentValue)) {
+                select.value = currentValue;
+            } else {
+                select.value = 'ALL';
+            }
+        }
+
+        // --- 5. Apply Filters & Render Dashboard ---
+        function applyFilters() {
+            const selectedSales = document.getElementById('sales-filter').value;
+            const searchQuery = document.getElementById('search-input').value.trim().toLowerCase();
+
+            const filteredData = rawData.filter(item => {
+                const matchSales = selectedSales === 'ALL' || item.salesName === selectedSales;
+                const matchSearch = !searchQuery ||
+                    item.salesName.toLowerCase().includes(searchQuery) ||
+                    item.timestamp.toLowerCase().includes(searchQuery) ||
+                    item.feedback.toLowerCase().includes(searchQuery);
+                return matchSales && matchSearch;
+            });
+
+            updateKPIs(filteredData);
+            renderBarChart(filteredData);
+            renderDoughnutChart(filteredData);
+            renderTable(filteredData);
+        }
+
+        // --- 6. Update KPI Cards ---
+        function updateKPIs(data) {
+            const total = data.length;
+            const feedbackCount = data.filter(item => item.feedback && item.feedback !== '-' && item.feedback.trim() !== '').length;
+
+            let avgQ1 = 0, avgQ2 = 0, avgQ3 = 0, overall = 0;
+
+            if (total > 0) {
+                avgQ1 = data.reduce((sum, item) => sum + Number(item.q1), 0) / total;
+                avgQ2 = data.reduce((sum, item) => sum + Number(item.q2), 0) / total;
+                avgQ3 = data.reduce((sum, item) => sum + Number(item.q3), 0) / total;
+                overall = (avgQ1 + avgQ2 + avgQ3) / 3;
+            }
+
+            document.getElementById('kpi-total').textContent = total.toLocaleString();
+            document.getElementById('kpi-feedback-count').textContent = feedbackCount.toLocaleString();
+            document.getElementById('kpi-overall').textContent = overall.toFixed(2);
+            document.getElementById('kpi-q1').textContent = avgQ1.toFixed(2);
+            document.getElementById('kpi-q2').textContent = avgQ2.toFixed(2);
+            document.getElementById('kpi-q3').textContent = avgQ3.toFixed(2);
+
+            // Progress bars
+            document.getElementById('bar-q1').style.width = `${(avgQ1 / 5) * 100}%`;
+            document.getElementById('bar-q2').style.width = `${(avgQ2 / 5) * 100}%`;
+            document.getElementById('bar-q3').style.width = `${(avgQ3 / 5) * 100}%`;
+
+            // Stars for overall score
+            const starsContainer = document.getElementById('kpi-overall-stars');
+            starsContainer.innerHTML = '';
+            for (let i = 1; i <= 5; i++) {
+                if (overall >= i - 0.15) {
+                    starsContainer.innerHTML += '<i class="fa-solid fa-star"></i>';
+                } else if (overall >= i - 0.7) {
+                    starsContainer.innerHTML += '<i class="fa-solid fa-star-half-stroke"></i>';
+                } else {
+                    starsContainer.innerHTML += '<i class="fa-regular fa-star text-slate-300"></i>';
+                }
+            }
+            starsContainer.innerHTML += `<span class="ml-1.5 text-slate-500 font-medium">${overall >= 4.5 ? 'ยอดเยี่ยม' : overall >= 3.5 ? 'ดีมาก' : total === 0 ? '-' : 'ควรปรับปรุง'}</span>`;
+        }
+
+        // --- 7. Render Bar Chart (Chart.js) ---
+        function renderBarChart(data) {
+            const ctx = document.getElementById('barChart').getContext('2d');
+            const salesNames = [...new Set(data.map(item => item.salesName))];
+
+            const q1Averages = salesNames.map(name => {
+                const items = data.filter(d => d.salesName === name);
+                return Number((items.reduce((s, i) => s + Number(i.q1), 0) / items.length).toFixed(2));
+            });
+            const q2Averages = salesNames.map(name => {
+                const items = data.filter(d => d.salesName === name);
+                return Number((items.reduce((s, i) => s + Number(i.q2), 0) / items.length).toFixed(2));
+            });
+            const q3Averages = salesNames.map(name => {
+                const items = data.filter(d => d.salesName === name);
+                return Number((items.reduce((s, i) => s + Number(i.q3), 0) / items.length).toFixed(2));
+            });
+
+            if (barChartInstance) {
+                barChartInstance.destroy();
+            }
+
+            barChartInstance = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: salesNames,
+                    datasets: [
+                        {
+                            label: 'Q1: บริการเซลล์',
+                            data: q1Averages,
+                            backgroundColor: '#0f2c59',
+                            borderRadius: 6,
+                            barPercentage: 0.8,
+                            categoryPercentage: 0.65
+                        },
+                        {
+                            label: 'Q2: ความพร้อมรถ',
+                            data: q2Averages,
+                            backgroundColor: '#38bdf8',
+                            borderRadius: 6,
+                            barPercentage: 0.8,
+                            categoryPercentage: 0.65
+                        },
+                        {
+                            label: 'Q3: ภาพรวมศูนย์บริการ',
+                            data: q3Averages,
+                            backgroundColor: '#d4af37',
+                            borderRadius: 6,
+                            barPercentage: 0.8,
+                            categoryPercentage: 0.65
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                font: { family: 'Prompt', size: 12 },
+                                usePointStyle: true,
+                                pointStyle: 'circle',
+                                padding: 16
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: '#081a36',
+                            titleFont: { family: 'Prompt', size: 13 },
+                            bodyFont: { family: 'Prompt', size: 12 },
+                            padding: 12,
+                            cornerRadius: 8,
+                            callbacks: {
+                                label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)} / 5.00`
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            min: 0,
+                            max: 5.2,
+                            ticks: {
+                                stepSize: 1,
+                                font: { family: 'Prompt', size: 11 },
+                                callback: val => val <= 5 ? val : ''
+                            },
+                            grid: {
+                                color: '#f1f5f9'
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                font: { family: 'Prompt', size: 12, weight: '500' },
+                                color: '#0f2c59'
+                            },
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // --- 8. Render Doughnut Chart (Chart.js) ---
+        function renderDoughnutChart(data) {
+            const ctx = document.getElementById('doughnutChart').getContext('2d');
+            const countsMap = {};
+            data.forEach(item => {
+                countsMap[item.salesName] = (countsMap[item.salesName] || 0) + 1;
+            });
+
+            const labels = Object.keys(countsMap);
+            const values = Object.values(countsMap);
+            const total = values.reduce((a, b) => a + b, 0);
+
+            if (doughnutChartInstance) {
+                doughnutChartInstance.destroy();
+            }
+
+            doughnutChartInstance = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: values,
+                        backgroundColor: labels.map((_, idx) => DOUGHNUT_COLORS[idx % DOUGHNUT_COLORS.length]),
+                        borderWidth: 3,
+                        borderColor: '#ffffff',
+                        hoverOffset: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '64%',
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            backgroundColor: '#081a36',
+                            titleFont: { family: 'Prompt', size: 13 },
+                            bodyFont: { family: 'Prompt', size: 12 },
+                            padding: 12,
+                            cornerRadius: 8,
+                            callbacks: {
+                                label: ctx => {
+                                    const val = ctx.parsed;
+                                    const pct = total > 0 ? ((val / total) * 100).toFixed(1) : 0;
+                                    return ` ${val} รายการ (${pct}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Custom Legend
+            const legendContainer = document.getElementById('doughnut-legend');
+            legendContainer.innerHTML = '';
+            labels.forEach((label, idx) => {
+                const color = DOUGHNUT_COLORS[idx % DOUGHNUT_COLORS.length];
+                const pct = total > 0 ? ((values[idx] / total) * 100).toFixed(1) : 0;
+                legendContainer.innerHTML += `
+                    <div class="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-full border border-slate-200">
+                        <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${color}"></span>
+                        <span class="font-medium text-slate-700">${label}</span>
+                        <span class="text-slate-400">${values[idx]} (${pct}%)</span>
+                    </div>
+                `;
+            });
+        }
+
+        // --- 9. Render Data Table ---
+        function renderTable(data) {
+            const tbody = document.getElementById('data-table-body');
+            const emptyState = document.getElementById('empty-state');
+            document.getElementById('table-count').textContent = data.length;
+
+            if (data.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            const scoreBadge = (score) => {
+                const num = Number(score);
+                if (num === 5) return `<span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 font-bold text-xs border border-emerald-200">5</span>`;
+                if (num === 4) return `<span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-sky-50 text-sky-700 font-bold text-xs border border-sky-200">4</span>`;
+                return `<span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-amber-50 text-amber-700 font-bold text-xs border border-amber-200">${num}</span>`;
+            };
+
+            tbody.innerHTML = data.map((row, index) => {
+                const hasFeedback = row.feedback && row.feedback !== '-' && row.feedback.trim() !== '';
+                const rowClass = hasFeedback
+                    ? 'bg-gold-100/60 hover:bg-gold-100 transition-colors'
+                    : 'hover:bg-navy-50/60 transition-colors';
+
+                const feedbackHtml = hasFeedback
+                    ? `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold-500/20 text-navy-900 font-semibold text-xs border border-gold-500/40">
+                        <i class="fa-solid fa-star text-gold-600"></i> ${row.feedback}
+                       </span>`
+                    : `<span class="text-slate-400">-</span>`;
+
+                return `
+                    <tr class="${rowClass}">
+                        <td class="py-3.5 px-4 text-slate-400 font-medium">${index + 1}</td>
+                        <td class="py-3.5 px-4 text-slate-600 whitespace-nowrap">${row.timestamp}</td>
+                        <td class="py-3.5 px-4 font-semibold text-navy-900 whitespace-nowrap">${row.salesName}</td>
+                        <td class="py-3.5 px-4 text-center">${scoreBadge(row.q1)}</td>
+                        <td class="py-3.5 px-4 text-center">${scoreBadge(row.q2)}</td>
+                        <td class="py-3.5 px-4 text-center">${scoreBadge(row.q3)}</td>
+                        <td class="py-3.5 px-4">${feedbackHtml}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+    </script>
+</body>
+</html>
