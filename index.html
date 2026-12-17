@@ -45,7 +45,6 @@
             font-family: 'Prompt', sans-serif;
             background-color: #f4f6f9;
         }
-        /* Custom Scrollbar */
         ::-webkit-scrollbar {
             width: 6px;
             height: 6px;
@@ -71,7 +70,7 @@
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
 
-    <!-- Toast Notification Container (No alert() used) -->
+    <!-- Toast Notification Container -->
     <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
     <!-- Top Navigation / Header -->
@@ -97,7 +96,6 @@
 
                 <!-- Right Header Actions -->
                 <div class="flex flex-wrap items-center gap-2.5">
-                    <!-- Refresh Data Button -->
                     <button id="refresh-btn" onclick="loadDashboardData()" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-navy-800 hover:bg-navy-700 border border-navy-700 text-sm font-medium text-sky-100 transition cursor-pointer" title="รีเฟรชข้อมูล">
                         <i id="refresh-icon" class="fa-solid fa-rotate text-gold-500"></i>
                         <span class="hidden sm:inline">รีเฟรชข้อมูล</span>
@@ -117,7 +115,6 @@
                     <h2 class="text-sm font-bold text-navy-900">ตัวกรองข้อมูลภาพรวม</h2>
                     <p class="text-xs text-slate-500">เลือกชื่อที่ปรึกษาการขายเพื่อดูคะแนนและสถิติเฉพาะบุคคล</p>
                 </div>
-                <!-- Sales Filter Dropdown -->
                 <div class="w-full sm:w-80">
                     <div class="relative">
                         <select
@@ -173,9 +170,7 @@
                     </div>
                 </div>
                 <div class="mt-3 pt-3 border-t border-slate-100">
-                    <div id="kpi-overall-stars" class="flex items-center gap-0.5 text-gold-500 text-xs">
-                        <!-- Stars rendered via JS -->
-                    </div>
+                    <div id="kpi-overall-stars" class="flex items-center gap-0.5 text-gold-500 text-xs"></div>
                 </div>
             </div>
 
@@ -239,7 +234,7 @@
 
         <!-- Charts Section -->
         <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <!-- Bar Chart: Comparison by Sales -->
+            <!-- Bar Chart -->
             <div class="lg:col-span-8 bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 flex flex-col">
                 <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
                     <div>
@@ -252,7 +247,7 @@
                 </div>
             </div>
 
-            <!-- Doughnut Chart: Proportion of Evaluations -->
+            <!-- Doughnut Chart -->
             <div class="lg:col-span-4 bg-white rounded-2xl shadow-sm border border-slate-200/80 p-5 flex flex-col">
                 <div class="mb-4">
                     <h2 class="text-base sm:text-lg font-bold text-navy-900">สัดส่วนแบบประเมินแยกตามเซลล์</h2>
@@ -261,9 +256,7 @@
                 <div class="relative flex-grow flex items-center justify-center min-h-[260px]">
                     <canvas id="doughnutChart"></canvas>
                 </div>
-                <div id="doughnut-legend" class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap justify-center gap-3 text-xs">
-                    <!-- Custom Legend -->
-                </div>
+                <div id="doughnut-legend" class="mt-4 pt-3 border-t border-slate-100 flex flex-wrap justify-center gap-3 text-xs"></div>
             </div>
         </section>
 
@@ -274,7 +267,6 @@
                     <h2 class="text-base sm:text-lg font-bold text-navy-900">รายการข้อมูลความพึงพอใจทั้งหมด</h2>
                     <p class="text-xs text-slate-500">แสดงผล <span id="table-count" class="font-semibold text-navy-900">12</span> รายการ (ไฮไลท์สีทองสำหรับรายการที่มีข้อเสนอแนะเพิ่มเติม)</p>
                 </div>
-                <!-- Search Box -->
                 <div class="relative w-full sm:w-72">
                     <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
                     <input
@@ -300,9 +292,7 @@
                             <th class="py-3.5 px-4 min-w-[200px]">ข้อเสนอแนะเพิ่มเติม</th>
                         </tr>
                     </thead>
-                    <tbody id="data-table-body" class="divide-y divide-slate-100 text-sm">
-                        <!-- Rows rendered dynamically -->
-                    </tbody>
+                    <tbody id="data-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
                 </table>
             </div>
             <div id="empty-state" class="hidden py-12 text-center text-slate-500">
@@ -323,12 +313,9 @@
     <script>
         // =========================================================================
         // ตั้งค่า URL ของ Google Apps Script Web App (doGet JSON)
-        // นำ URL ที่ Deploy แล้วมาวางในเครื่องหมายคำพูดด้านล่างนี้
-        // หากเว้นว่างไว้ ระบบจะแสดงผลด้วยข้อมูลตัวอย่าง (Sample Data) อัตโนมัติ
         // =========================================================================
-        const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxBjj712RM4qriI_uZsHNfYrU-WLxCDdu6U1vwuaPEx1ArzaFOFL7izHK9cMzCf_48k/exec"; // นำ URL ของ Google Apps Script Web App มาวางตรงนี้
+        const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxBjj712RM4qriI_uZsHNfYrU-WLxCDdu6U1vwuaPEx1ArzaFOFL7izHK9cMzCf_48k/exec";
 
-        // --- 1. Sample Data (From Attached Image) ---
         const SAMPLE_DATA = [
             { timestamp: "06/11/2026 12:02:55", salesName: "เซลล์ ปูนิ่ม", q1: 5, q2: 4, q3: 5, feedback: "-" },
             { timestamp: "07/11/2026 11:04:42", salesName: "เซลล์ ดรีม", q1: 5, q2: 5, q3: 5, feedback: "-" },
@@ -348,18 +335,16 @@
         let barChartInstance = null;
         let doughnutChartInstance = null;
 
-        // Color Palette matching Navy, Gold, Sky
         const DOUGHNUT_COLORS = [
-            '#0f2c59', // Navy 900
-            '#d4af37', // Gold 500
-            '#38bdf8', // Sky 400
-            '#1f509a', // Navy 700
-            '#94a3b8', // Slate 400
-            '#0ea5e9', // Sky 500
-            '#b89425'  // Gold 600
+            '#0f2c59',
+            '#d4af37',
+            '#38bdf8',
+            '#1f509a',
+            '#94a3b8',
+            '#0ea5e9',
+            '#b89425'
         ];
 
-        // --- 2. Initialization ---
         document.addEventListener('DOMContentLoaded', () => {
             loadDashboardData();
         });
@@ -389,19 +374,23 @@
             try {
                 const response = await fetch(url);
                 if (!response.ok) throw new Error(`HTTP Error: ${response.status}`);
-                const jsonData = await response.json();
+                const res = await response.json();
+
+                // รองรับทั้งรูปแบบ { status: "success", data: [...] } และรูปแบบ Array ตรงๆ
+                const jsonData = Array.isArray(res) ? res : (res.data || []);
 
                 if (!Array.isArray(jsonData) || jsonData.length === 0) {
-                    throw new Error('ไม่พบข้อมูลในรูปแบบ Array จาก Google Sheets');
+                    throw new Error('ไม่พบข้อมูลจาก Google Sheets');
                 }
 
+                // แมพชื่อคีย์ให้ตรงกับทั้ง salesPerson/salesName และ comment/feedback
                 rawData = jsonData.map(item => ({
                     timestamp: item.timestamp || '-',
-                    salesName: item.salesName || 'ไม่ระบุ',
+                    salesName: item.salesName || item.salesPerson || 'ไม่ระบุ',
                     q1: Number(item.q1) || 0,
                     q2: Number(item.q2) || 0,
                     q3: Number(item.q3) || 0,
-                    feedback: item.feedback ? String(item.feedback).trim() : '-'
+                    feedback: (item.feedback || item.comment) ? String(item.feedback || item.comment).trim() : '-'
                 }));
 
                 document.getElementById('data-source-badge').innerHTML = `
@@ -438,7 +427,6 @@
             document.getElementById('last-updated-text').textContent = text;
         }
 
-        // --- 3. Toast Notifications (Safe alternative to alert) ---
         function showToast(message, type = 'success') {
             const container = document.getElementById('toast-container');
             const toast = document.createElement('div');
@@ -464,7 +452,6 @@
             }, 3500);
         }
 
-        // --- 4. Populate Sales Filter Dropdown ---
         function populateSalesFilter(data) {
             const select = document.getElementById('sales-filter');
             const currentValue = select.value;
@@ -486,7 +473,6 @@
             }
         }
 
-        // --- 5. Apply Filters & Render Dashboard ---
         function applyFilters() {
             const selectedSales = document.getElementById('sales-filter').value;
             const searchQuery = document.getElementById('search-input').value.trim().toLowerCase();
@@ -506,7 +492,6 @@
             renderTable(filteredData);
         }
 
-        // --- 6. Update KPI Cards ---
         function updateKPIs(data) {
             const total = data.length;
             const feedbackCount = data.filter(item => item.feedback && item.feedback !== '-' && item.feedback.trim() !== '').length;
@@ -527,12 +512,10 @@
             document.getElementById('kpi-q2').textContent = avgQ2.toFixed(2);
             document.getElementById('kpi-q3').textContent = avgQ3.toFixed(2);
 
-            // Progress bars
             document.getElementById('bar-q1').style.width = `${(avgQ1 / 5) * 100}%`;
             document.getElementById('bar-q2').style.width = `${(avgQ2 / 5) * 100}%`;
             document.getElementById('bar-q3').style.width = `${(avgQ3 / 5) * 100}%`;
 
-            // Stars for overall score
             const starsContainer = document.getElementById('kpi-overall-stars');
             starsContainer.innerHTML = '';
             for (let i = 1; i <= 5; i++) {
@@ -547,7 +530,6 @@
             starsContainer.innerHTML += `<span class="ml-1.5 text-slate-500 font-medium">${overall >= 4.5 ? 'ยอดเยี่ยม' : overall >= 3.5 ? 'ดีมาก' : total === 0 ? '-' : 'ควรปรับปรุง'}</span>`;
         }
 
-        // --- 7. Render Bar Chart (Chart.js) ---
         function renderBarChart(data) {
             const ctx = document.getElementById('barChart').getContext('2d');
             const salesNames = [...new Set(data.map(item => item.salesName))];
@@ -617,21 +599,17 @@
                             backgroundColor: '#081a36',
                             titleFont: { family: 'Prompt', size: 13 },
                             bodyFont: { family: 'Prompt', size: 12 },
-                            padding: 12,
-                            cornerRadius: 8,
-                            callbacks: {
-                                label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y.toFixed(2)} / 5.00`
-                            }
+                            padding: 10,
+                            cornerRadius: 8
                         }
                     },
                     scales: {
                         y: {
                             min: 0,
-                            max: 5.2,
+                            max: 5,
                             ticks: {
                                 stepSize: 1,
-                                font: { family: 'Prompt', size: 11 },
-                                callback: val => val <= 5 ? val : ''
+                                font: { family: 'Prompt', size: 11 }
                             },
                             grid: {
                                 color: '#f1f5f9'
@@ -639,8 +617,7 @@
                         },
                         x: {
                             ticks: {
-                                font: { family: 'Prompt', size: 12, weight: '500' },
-                                color: '#0f2c59'
+                                font: { family: 'Prompt', size: 12 }
                             },
                             grid: {
                                 display: false
@@ -651,17 +628,11 @@
             });
         }
 
-        // --- 8. Render Doughnut Chart (Chart.js) ---
         function renderDoughnutChart(data) {
             const ctx = document.getElementById('doughnutChart').getContext('2d');
-            const countsMap = {};
-            data.forEach(item => {
-                countsMap[item.salesName] = (countsMap[item.salesName] || 0) + 1;
-            });
-
-            const labels = Object.keys(countsMap);
-            const values = Object.values(countsMap);
-            const total = values.reduce((a, b) => a + b, 0);
+            const legendContainer = document.getElementById('doughnut-legend');
+            const salesNames = [...new Set(data.map(item => item.salesName))];
+            const counts = salesNames.map(name => data.filter(d => d.salesName === name).length);
 
             if (doughnutChartInstance) {
                 doughnutChartInstance.destroy();
@@ -670,19 +641,19 @@
             doughnutChartInstance = new Chart(ctx, {
                 type: 'doughnut',
                 data: {
-                    labels: labels,
+                    labels: salesNames,
                     datasets: [{
-                        data: values,
-                        backgroundColor: labels.map((_, idx) => DOUGHNUT_COLORS[idx % DOUGHNUT_COLORS.length]),
-                        borderWidth: 3,
+                        data: counts,
+                        backgroundColor: salesNames.map((_, idx) => DOUGHNUT_COLORS[idx % DOUGHNUT_COLORS.length]),
+                        borderWidth: 2,
                         borderColor: '#ffffff',
-                        hoverOffset: 8
+                        hoverOffset: 6
                     }]
                 },
                 options: {
                     responsive: true,
                     maintainAspectRatio: false,
-                    cutout: '64%',
+                    cutout: '65%',
                     plugins: {
                         legend: {
                             display: false
@@ -691,80 +662,73 @@
                             backgroundColor: '#081a36',
                             titleFont: { family: 'Prompt', size: 13 },
                             bodyFont: { family: 'Prompt', size: 12 },
-                            padding: 12,
-                            cornerRadius: 8,
-                            callbacks: {
-                                label: ctx => {
-                                    const val = ctx.parsed;
-                                    const pct = total > 0 ? ((val / total) * 100).toFixed(1) : 0;
-                                    return ` ${val} รายการ (${pct}%)`;
-                                }
-                            }
+                            padding: 10,
+                            cornerRadius: 8
                         }
                     }
                 }
             });
 
-            // Custom Legend
-            const legendContainer = document.getElementById('doughnut-legend');
-            legendContainer.innerHTML = '';
-            labels.forEach((label, idx) => {
+            legendContainer.innerHTML = salesNames.map((name, idx) => {
                 const color = DOUGHNUT_COLORS[idx % DOUGHNUT_COLORS.length];
-                const pct = total > 0 ? ((values[idx] / total) * 100).toFixed(1) : 0;
-                legendContainer.innerHTML += `
-                    <div class="flex items-center gap-1.5 bg-slate-50 px-2.5 py-1 rounded-full border border-slate-200">
-                        <span class="w-2.5 h-2.5 rounded-full" style="background-color: ${color}"></span>
-                        <span class="font-medium text-slate-700">${label}</span>
-                        <span class="text-slate-400">${values[idx]} (${pct}%)</span>
+                return `
+                    <div class="inline-flex items-center gap-1.5 text-slate-600">
+                        <span class="w-2.5 h-2.5 rounded-full inline-block" style="background-color: ${color}"></span>
+                        <span>${escapeHtml(name)} (${counts[idx]})</span>
                     </div>
                 `;
-            });
+            }).join('');
         }
 
-        // --- 9. Render Data Table ---
         function renderTable(data) {
             const tbody = document.getElementById('data-table-body');
             const emptyState = document.getElementById('empty-state');
-            document.getElementById('table-count').textContent = data.length;
+            document.getElementById('table-count').textContent = data.length.toLocaleString();
 
             if (data.length === 0) {
                 tbody.innerHTML = '';
                 emptyState.classList.remove('hidden');
                 return;
             }
+
             emptyState.classList.add('hidden');
 
-            const scoreBadge = (score) => {
-                const num = Number(score);
-                if (num === 5) return `<span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 font-bold text-xs border border-emerald-200">5</span>`;
-                if (num === 4) return `<span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-sky-50 text-sky-700 font-bold text-xs border border-sky-200">4</span>`;
-                return `<span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-amber-50 text-amber-700 font-bold text-xs border border-amber-200">${num}</span>`;
-            };
-
-            tbody.innerHTML = data.map((row, index) => {
-                const hasFeedback = row.feedback && row.feedback !== '-' && row.feedback.trim() !== '';
+            tbody.innerHTML = data.map((item, index) => {
+                const hasFeedback = item.feedback && item.feedback !== '-' && item.feedback.trim() !== '';
                 const rowClass = hasFeedback
-                    ? 'bg-gold-100/60 hover:bg-gold-100 transition-colors'
-                    : 'hover:bg-navy-50/60 transition-colors';
-
-                const feedbackHtml = hasFeedback
-                    ? `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold-500/20 text-navy-900 font-semibold text-xs border border-gold-500/40">
-                        <i class="fa-solid fa-star text-gold-600"></i> ${row.feedback}
-                       </span>`
-                    : `<span class="text-slate-400">-</span>`;
+                    ? 'bg-gold-100/70 hover:bg-gold-100 transition'
+                    : 'hover:bg-slate-50 transition';
 
                 return `
                     <tr class="${rowClass}">
                         <td class="py-3.5 px-4 text-slate-400 font-medium">${index + 1}</td>
-                        <td class="py-3.5 px-4 text-slate-600 whitespace-nowrap">${row.timestamp}</td>
-                        <td class="py-3.5 px-4 font-semibold text-navy-900 whitespace-nowrap">${row.salesName}</td>
-                        <td class="py-3.5 px-4 text-center">${scoreBadge(row.q1)}</td>
-                        <td class="py-3.5 px-4 text-center">${scoreBadge(row.q2)}</td>
-                        <td class="py-3.5 px-4 text-center">${scoreBadge(row.q3)}</td>
-                        <td class="py-3.5 px-4">${feedbackHtml}</td>
+                        <td class="py-3.5 px-4 whitespace-nowrap text-slate-600">${escapeHtml(item.timestamp)}</td>
+                        <td class="py-3.5 px-4 whitespace-nowrap font-semibold text-navy-900">${escapeHtml(item.salesName)}</td>
+                        <td class="py-3.5 px-4 text-center">${renderScoreBadge(item.q1)}</td>
+                        <td class="py-3.5 px-4 text-center">${renderScoreBadge(item.q2)}</td>
+                        <td class="py-3.5 px-4 text-center">${renderScoreBadge(item.q3)}</td>
+                        <td class="py-3.5 px-4 ${hasFeedback ? 'font-medium text-navy-900' : 'text-slate-400'}">
+                            ${hasFeedback ? `<i class="fa-solid fa-quote-left text-gold-600 mr-1.5 text-xs"></i>${escapeHtml(item.feedback)}` : '-'}
+                        </td>
                     </tr>
                 `;
             }).join('');
+        }
+
+        function renderScoreBadge(score) {
+            const num = Number(score) || 0;
+            let badgeStyle = 'bg-slate-100 text-slate-600';
+            if (num === 5) badgeStyle = 'bg-emerald-50 text-emerald-700 border border-emerald-200';
+            else if (num >= 4) badgeStyle = 'bg-sky-50 text-sky-700 border border-sky-200';
+            else if (num > 0) badgeStyle = 'bg-amber-50 text-amber-700 border border-amber-200';
+
+            return `<span class="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full text-xs font-semibold ${badgeStyle}">${num}</span>`;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text == null ? '' : String(text);
+            return div.innerHTML;
         }
     </script>
 </body>
